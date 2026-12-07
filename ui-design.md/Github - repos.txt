@@ -1,3 +1,0 @@
-https://magicui.design/ - Frontend
-https://ui.shadcn.com/ - UI/UX
-https://github.com/fastapi/full-stack-fastapi-template - Full Stack API Template
