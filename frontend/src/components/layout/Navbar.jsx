@@ -52,7 +52,7 @@ export function Navbar({ overHero = false }) {
   const headerSurface = overHero
     ? scrolled || mobileOpen
       ? 'border-b border-white/10 bg-[#081220]/90 backdrop-blur-md shadow-sm'
-      : 'border-b border-transparent bg-gradient-to-b from-[#07111F]/80 via-[#07111F]/35 to-transparent'
+      : 'border-b border-transparent bg-transparent shadow-none'
     : 'border-b border-[#1E293B] bg-[#0F172A]'
 
   return (

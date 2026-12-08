@@ -270,7 +270,11 @@ export function LandingPage() {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#07111F]/65 via-transparent to-[#07111F]/55"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(7, 17, 31, 0.5) 0%, rgba(7, 17, 31, 0) 24%, rgba(7, 17, 31, 0) 76%, rgba(7, 17, 31, 0.45) 100%)',
+          }}
         />
 
         {!prefersReducedMotion ? (
