@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { AdminComplaintDetailDrawer } from '../components/admin/AdminComplaintDetailDrawer'
+import { SkipLink } from '../components/common/SkipLink'
 import { AdminSidebar } from '../components/admin/AdminSidebar'
 import { AdminTopbar } from '../components/admin/AdminTopbar'
 import { AdminSampleProvider } from '../context/AdminSampleContext'
@@ -26,6 +27,7 @@ export function AdminLayout() {
   return (
     <AdminSampleProvider>
       <div className="flex min-h-screen bg-[#EDF2F7] text-[#0F172A]">
+        <SkipLink />
         <AdminSidebar
           mobileOpen={mobileMenuOpen}
           onClose={() => setMobileMenuOpen(false)}
@@ -37,7 +39,7 @@ export function AdminLayout() {
             onOpenMobileMenu={() => setMobileMenuOpen(true)}
           />
 
-          <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <main id="main-content" tabIndex={-1} className="flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-8">
             <div className="mx-auto w-full max-w-7xl">
               <Outlet />
             </div>

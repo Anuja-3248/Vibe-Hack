@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
+import { SkipLink } from '../components/common/SkipLink'
 import { StaffComplaintDetailDrawer } from '../components/staff/StaffComplaintDetailDrawer'
 import { StaffSidebar } from '../components/staff/StaffSidebar'
 import { StaffTopbar } from '../components/staff/StaffTopbar'
@@ -24,6 +25,7 @@ export function StaffLayout() {
   return (
     <StaffSampleProvider>
       <div className="flex min-h-screen bg-[#F4F6F9] text-[#0F172A]">
+        <SkipLink />
         <StaffSidebar
           mobileOpen={mobileMenuOpen}
           onClose={() => setMobileMenuOpen(false)}
@@ -35,7 +37,7 @@ export function StaffLayout() {
             onOpenMobileMenu={() => setMobileMenuOpen(true)}
           />
 
-          <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <main id="main-content" tabIndex={-1} className="flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-8">
             <div className="mx-auto w-full max-w-7xl">
               <Outlet />
             </div>
