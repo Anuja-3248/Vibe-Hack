@@ -221,12 +221,12 @@ export function LandingPage() {
   const heroMediaY = useTransform(
     heroScrollProgress,
     [0, 1],
-    prefersReducedMotion ? [0, 0] : [0, -48],
+    prefersReducedMotion ? [0, 0] : [0, 32],
   )
   const floatingCardY = useTransform(
     heroScrollProgress,
     [0, 1],
-    prefersReducedMotion ? [0, 0] : [0, -76],
+    prefersReducedMotion ? [0, 0] : [0, -32],
   )
 
   useEffect(() => {
@@ -242,7 +242,7 @@ export function LandingPage() {
   }, [location.hash])
 
   return (
-    <PublicLayout>
+    <PublicLayout heroOverlayNavbar>
       {/* Fixed top scroll-progress bar */}
       {!prefersReducedMotion ? (
         <motion.div
@@ -252,40 +252,53 @@ export function LandingPage() {
         />
       ) : null}
 
-      {/* Full-bleed Open Hero Canvas with Scroll Parallax & Curved Bottom Transition */}
+      {/* Full-bleed Campus Background Hero with Left Navy Fade & Curved Bottom Transition */}
       <section
         ref={heroRef}
-        className="relative overflow-hidden bg-[#0F172A] pt-10 pb-24 text-white sm:pt-14 sm:pb-28 lg:pt-16 lg:pb-32"
+        className="relative -mt-16 overflow-hidden bg-[#07111F] pt-28 pb-24 text-white sm:pt-32 sm:pb-28 lg:pt-36 lg:pb-32"
       >
-        {/* Ambient radial depth & React Bits Particles */}
+        {/* Full-bleed edge-to-edge university campus photograph */}
+        <motion.img
+          src={campusHeroImg}
+          alt="Sunlit modern university campus building with green lawn and trees"
+          style={{ y: heroMediaY }}
+          className="pointer-events-none absolute inset-0 h-full w-full scale-[1.06] object-cover object-center"
+        />
+
+        {/* Smooth left-to-right Deep Navy fade so left typography stays crisp and right campus opens up */}
         <div
-          className="pointer-events-none absolute -top-32 left-1/4 h-96 w-96 rounded-full bg-[#0D9488]/20 blur-3xl"
           aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(90deg, #07111F 0%, rgba(8, 19, 36, 0.95) 34%, rgba(11, 27, 50, 0.68) 54%, rgba(15, 23, 42, 0.22) 78%, rgba(15, 23, 42, 0.08) 100%)',
+          }}
         />
         <div
-          className="pointer-events-none absolute right-10 bottom-10 h-80 w-80 rounded-full bg-sky-500/15 blur-3xl"
           aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#07111F]/65 via-transparent to-[#07111F]/55"
         />
+
         {!prefersReducedMotion ? (
           <Particles
-            particleCount={48}
+            particleCount={36}
             particleSpread={9}
-            speed={0.07}
+            speed={0.05}
             particleColors={['#14B8A6', '#94A3B8', '#FFFFFF']}
             alphaParticles
-            particleBaseSize={58}
+            particleBaseSize={48}
             hoverEffect="parallax"
             clickBurst={false}
-            className="pointer-events-none opacity-65"
+            className="pointer-events-none opacity-40"
           />
         ) : null}
 
         <PageContainer className="relative z-10">
-          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-            {/* Open Left Typography Column (moves with gentle scroll parallax) */}
+          <div className="grid items-end gap-10 lg:grid-cols-12 lg:gap-12">
+            {/* Open Left Typography Column over Left Navy Fade */}
             <motion.div
               style={{ y: heroTextY, opacity: heroTextOpacity }}
-              className="space-y-6 lg:col-span-7"
+              className="space-y-6 lg:col-span-6"
             >
               <div className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-[#1E293B]/80 px-4 py-1.5 text-xs font-semibold tracking-wide text-slate-200">
                 <span
@@ -357,46 +370,32 @@ export function LandingPage() {
               </div>
             </motion.div>
 
-            {/* Right Asymmetric Campus Composition with Layered Scroll Parallax */}
-            <div className="relative lg:col-span-5">
-              <motion.div style={{ y: heroMediaY }} className="relative">
-                <div className="overflow-hidden rounded-[2.25rem] rounded-tl-[5.5rem] border border-white/15 bg-[#1E293B] shadow-2xl shadow-black/40">
-                  <img
-                    src={campusHeroImg}
-                    alt="Sunlit modern university campus building with green lawn and trees"
-                    className="h-72 w-full object-cover object-center sm:h-88 lg:h-[390px]"
-                  />
-                  <div
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F172A]/80 via-transparent to-transparent"
-                    aria-hidden="true"
-                  />
-                </div>
+            {/* Right Open Campus Scene + Subtle Glass Status Pill & Telemetry Card */}
+            <div className="flex flex-col justify-between gap-8 lg:col-span-6 lg:min-h-[380px] lg:items-end">
+              {/* Top-right floating status chip */}
+              <div className="hidden items-center gap-2 rounded-full border border-white/20 bg-[#0F172A]/75 px-4 py-2 text-xs font-semibold text-slate-100 shadow-lg backdrop-blur-md sm:inline-flex">
+                <Building2 className="h-3.5 w-3.5 text-[#14B8A6]" aria-hidden="true" />
+                Centralized Campus Hub
+              </div>
 
-                {/* Top-right floating status chip */}
-                <div className="absolute -top-4 right-3 hidden items-center gap-2 rounded-full border border-white/15 bg-[#1E293B]/95 px-4 py-2 text-xs font-semibold text-slate-100 shadow-lg sm:inline-flex">
-                  <Building2 className="h-3.5 w-3.5 text-[#14B8A6]" aria-hidden="true" />
-                  Centralized Campus Hub
-                </div>
-              </motion.div>
-
-              {/* Bottom-left overlapping live telemetry card with deeper parallax */}
+              {/* Bottom-right translucent live AI triage card leaving upper campus building visible */}
               <motion.div
                 style={{ y: floatingCardY }}
-                className="relative z-20 mx-3 -mt-12 rounded-2xl border border-white/15 bg-[#1E293B]/95 p-4 shadow-xl backdrop-blur-sm sm:-ml-6 sm:max-w-xs"
+                className="relative z-20 w-full rounded-2xl border border-white/20 bg-[#0F172A]/80 p-4 shadow-xl backdrop-blur-md sm:max-w-xs"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-[#2DD4BF] uppercase">
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                     Live AI Triage
                   </span>
-                  <span className="rounded-full bg-[#0D9488]/20 px-2 py-0.5 text-[10px] font-bold text-[#2DD4BF]">
+                  <span className="rounded-full bg-[#0D9488]/25 px-2.5 py-0.5 text-[10px] font-bold text-[#2DD4BF]">
                     Active
                   </span>
                 </div>
                 <p className="mt-1.5 text-sm font-bold text-white">
                   Block C AC &amp; Electrical Synced
                 </p>
-                <p className="mt-0.5 text-xs text-slate-300">
+                <p className="mt-0.5 text-xs text-slate-200">
                   Auto-routed to Electrical Team · Priority High
                 </p>
               </motion.div>

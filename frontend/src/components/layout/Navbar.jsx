@@ -8,7 +8,7 @@ import { PageContainer } from '../common/PageContainer'
 /**
  * Primary top navigation bar with Deep Navy styling, distinct CTA buttons, and mobile drawer.
  */
-export function Navbar() {
+export function Navbar({ overHero = false }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
@@ -40,7 +40,13 @@ export function Navbar() {
     }`
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#1E293B] bg-[#0F172A]">
+    <header
+      className={`sticky top-0 z-40 transition-colors ${
+        overHero
+          ? 'border-b border-white/10 bg-[#081220]/70 backdrop-blur-md'
+          : 'border-b border-[#1E293B] bg-[#0F172A]'
+      }`}
+    >
       <PageContainer>
         <div className="flex h-16 items-center justify-between gap-6">
           <BrandLogo to="/" variant="dark" />
