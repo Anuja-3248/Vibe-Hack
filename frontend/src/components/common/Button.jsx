@@ -1,4 +1,5 @@
 import { Loader2 } from 'lucide-react'
+import { Magnetic } from '../ui/Magnetic'
 
 const VARIANT_CLASSES = {
   primary:
@@ -28,13 +29,14 @@ export function Button({
   loading = false,
   disabled = false,
   fullWidth = false,
+  magnetic = false,
   className = '',
   ...props
 }) {
   const variantStyles = VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary
   const sizeStyles = SIZE_CLASSES[size] || SIZE_CLASSES.md
 
-  return (
+  const buttonNode = (
     <button
       type={type}
       disabled={disabled || loading}
@@ -47,4 +49,14 @@ export function Button({
       {children}
     </button>
   )
+
+  if (magnetic && !disabled && !loading) {
+    return (
+      <Magnetic className={fullWidth ? 'w-full' : undefined}>
+        {buttonNode}
+      </Magnetic>
+    )
+  }
+
+  return buttonNode
 }

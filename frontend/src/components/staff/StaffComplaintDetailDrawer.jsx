@@ -14,6 +14,7 @@ import { useStaffSample } from '../../context/staffSampleContextObject'
 import { formatDbError } from '../../services/complaintService'
 import { AlertBanner } from '../common/AlertBanner'
 import { Button } from '../common/Button'
+import { ComplaintPhotoPreview } from '../common/ComplaintPhotoPreview'
 import { StatusBadge } from '../common/StatusBadge'
 
 /**
@@ -205,16 +206,13 @@ function StaffTaskDetailContent({ task, onClose }) {
         {/* Uploaded Photo (when available) */}
         {task.photoUrl && (
           <div>
-            <h3 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+            <h3 className="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">
               Uploaded Complaint Photo
             </h3>
-            <div className="mt-2 overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
-              <img
-                src={task.photoUrl}
-                alt={task.title}
-                className="h-48 w-full object-cover"
-              />
-            </div>
+            <ComplaintPhotoPreview
+              photoPath={task.photoUrl}
+              alt={task.title}
+            />
           </div>
         )}
 
@@ -453,7 +451,7 @@ export function StaffComplaintDetailDrawer() {
       />
       <div className="relative z-10 h-full w-full max-w-2xl shadow-2xl">
         <StaffTaskDetailContent
-          key={`${selectedTask.id}-${selectedTask.status}-${selectedTask.updates.length}`}
+          key={selectedTask.id}
           task={selectedTask}
           onClose={closeTaskDetail}
         />

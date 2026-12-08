@@ -1,22 +1,27 @@
-import { ArrowLeft, ImagePlus, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowLeft, ImagePlus, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertBanner } from '../../components/common/AlertBanner'
 import { Button } from '../../components/common/Button'
 import { FormInput } from '../../components/common/FormInput'
+import { ShineBorder } from '../../components/ui/ShineBorder'
 import { useAuth } from '../../context/authContextObject'
 import {
   CAMPUS_BUILDINGS,
   COMPLAINT_CATEGORIES,
 } from '../../data/studentSampleData'
 import { DashboardLayout } from '../../layouts/DashboardLayout'
-import { createStudentIssue, formatDbError } from '../../services/complaintService'
-
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-const MAX_FILE_BYTES = 5 * 1024 * 1024
+import {
+  createStudentIssue,
+  formatDbError,
+  requestComplaintAiAnalysis,
+  validateComplaintPhoto,
+} from '../../services/complaintService'
+import { StatusBadge } from '../../components/common/StatusBadge'
 
 /**
- * Student Submit Complaint interface connected to Supabase `public.issues`.
+ * Student Submit Complaint interface connected to Supabase `public.issues`
+ * and private `issue-photos` Storage bucket.
  */
 export function SubmitComplaintPage() {
   const { user } = useAuth()
@@ -30,11 +35,17 @@ export function SubmitComplaintPage() {
   const [fieldErrors, setFieldErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [submittedIssue, setSubmittedIssue] = useState(null)
-  const [hadSkippedPhoto, setHadSkippedPhoto] = useState(false)
+  const [aiState, setAiState] = useState({
+    status: 'idle', // 'idle' | 'loading' | 'success' | 'fallback'
+    analysis: null,
+    message: '',
+  })
+  const [submitStage, setSubmitStage] = useState('') // '' | 'uploading' | 'saving'
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const fileInputRef = useRef(null)
   const inFlightRef = useRef(false)
+  const aiRequestSeqRef = useRef(0)
 
   useEffect(() => {
     return () => {
@@ -54,19 +65,15 @@ export function SubmitComplaintPage() {
     const file = event.target.files?.[0]
     if (!file) return
 
-    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    const check = validateComplaintPhoto(file)
+    if (!check.valid) {
       setFieldErrors((prev) => ({
         ...prev,
-        photo: 'Please select a JPG, PNG, or WEBP image.',
+        photo: check.error,
       }))
-      return
-    }
-
-    if (file.size > MAX_FILE_BYTES) {
-      setFieldErrors((prev) => ({
-        ...prev,
-        photo: 'Image size must be 5 MB or smaller.',
-      }))
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
+      }
       return
     }
 
@@ -113,6 +120,13 @@ export function SubmitComplaintPage() {
       errors.building = 'Please select the campus building.'
     }
 
+    if (photoFile) {
+      const photoCheck = validateComplaintPhoto(photoFile)
+      if (!photoCheck.valid) {
+        errors.photo = photoCheck.error
+      }
+    }
+
     return errors
   }
 
@@ -122,7 +136,7 @@ export function SubmitComplaintPage() {
 
     setFormError('')
     setSubmittedIssue(null)
-    setHadSkippedPhoto(false)
+    setAiState({ status: 'idle', analysis: null, message: '' })
 
     const errors = validate()
     setFieldErrors(errors)
@@ -132,37 +146,83 @@ export function SubmitComplaintPage() {
       return
     }
 
+    const submittedTitle = title.trim()
+    const submittedDescription = description.trim()
+
     inFlightRef.current = true
     setIsSubmitting(true)
-    const attachedPhoto = Boolean(photoFile)
+    setSubmitStage(photoFile ? 'uploading' : 'saving')
 
     try {
       const created = await createStudentIssue({
         studentId: user?.id,
-        title,
-        description,
+        title: submittedTitle,
+        description: submittedDescription,
         category,
         building,
         room: roomNumber,
+        photoFile,
+        onStageChange: setSubmitStage,
       })
 
       setSubmittedIssue(created)
-      setHadSkippedPhoto(attachedPhoto)
       setTitle('')
       setDescription('')
       setCategory('')
       setBuilding('')
       setRoomNumber('')
       handleRemovePhoto()
+
+      // Release submission lock immediately; run AI analysis non-blockingly
+      inFlightRef.current = false
+      setIsSubmitting(false)
+      setSubmitStage('')
+
+      const seq = aiRequestSeqRef.current + 1
+      aiRequestSeqRef.current = seq
+      setAiState({
+        status: 'loading',
+        analysis: null,
+        message: 'Generating Gemini AI triage suggestions...',
+      })
+
+      void requestComplaintAiAnalysis({
+        issueId: created.id,
+        title: submittedTitle,
+        description: submittedDescription,
+      }).then((aiResult) => {
+        if (aiRequestSeqRef.current !== seq) return
+        if (aiResult.ok) {
+          setAiState({
+            status: 'success',
+            analysis: aiResult.analysis,
+            message: '',
+          })
+        } else {
+          setAiState({
+            status: 'fallback',
+            analysis: null,
+            message:
+              aiResult.message ||
+              'AI suggestions are unavailable right now. Your complaint was saved and will be reviewed manually.',
+          })
+        }
+      })
     } catch (error) {
       setFormError(
         formatDbError(error, 'Failed to submit complaint. Please try again.'),
       )
-    } finally {
       inFlightRef.current = false
       setIsSubmitting(false)
+      setSubmitStage('')
     }
   }
+
+  const submitButtonLabel = isSubmitting
+    ? submitStage === 'uploading'
+      ? 'Uploading Photo...'
+      : 'Saving Complaint...'
+    : 'Submit Complaint'
 
   return (
     <DashboardLayout>
@@ -192,16 +252,90 @@ export function SubmitComplaintPage() {
             <form onSubmit={handleSubmit} noValidate className="space-y-5">
               {formError && <AlertBanner variant="error" message={formError} />}
               {submittedIssue && (
-                <div className="space-y-2">
+                <div className="space-y-3">
                   <AlertBanner
                     variant="success"
                     title={`Complaint ${submittedIssue.displayId} submitted`}
-                    message={`Your issue "${submittedIssue.title}" has been saved with status "${submittedIssue.status}".${
-                      hadSkippedPhoto
-                        ? ' Note: photo storage upload will be enabled in the next phase.'
-                        : ''
+                    message={`Your issue "${submittedIssue.title}" has been saved with status "${submittedIssue.status}"${
+                      submittedIssue.photoUrl ? ' and your photo was securely attached.' : '.'
                     }`}
                   />
+
+                  {aiState.status === 'loading' && (
+                    <div className="flex items-center gap-2.5 rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] px-4 py-3 text-xs font-medium text-[#0F172A]">
+                      <Sparkles className="h-4 w-4 animate-pulse text-[#0D9488]" aria-hidden="true" />
+                      <span>{aiState.message}</span>
+                    </div>
+                  )}
+
+                  {aiState.status === 'success' && aiState.analysis && (
+                    <div className="relative overflow-hidden rounded-xl border border-[#BAE6FD] bg-gradient-to-br from-[#F0F9FF] via-[#F0FDFA] to-white p-4">
+                      <ShineBorder
+                        borderWidth={1.5}
+                        duration={16}
+                        shineColor={['#0D9488', '#38BDF8', '#14B8A6']}
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="flex items-center gap-1.5 text-xs font-bold text-[#0F172A]">
+                          <Sparkles className="h-4 w-4 text-[#0D9488]" aria-hidden="true" />
+                          AI Analysis Suggestions
+                        </p>
+                        <StatusBadge label={aiState.analysis.priority} />
+                      </div>
+
+                      <p className="mt-2 text-xs leading-relaxed text-slate-700">
+                        {aiState.analysis.summary}
+                      </p>
+
+                      <div className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
+                        <div className="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-2">
+                          <span className="block text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                            Suggested Category
+                          </span>
+                          <span className="mt-0.5 block font-semibold text-[#0F172A]">
+                            {aiState.analysis.category}
+                          </span>
+                        </div>
+                        <div className="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-2">
+                          <span className="block text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                            Suggested Priority
+                          </span>
+                          <span className="mt-0.5 block font-semibold text-[#0F172A]">
+                            {aiState.analysis.priority}
+                          </span>
+                        </div>
+                        <div className="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-2">
+                          <span className="block text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                            Suggested Department
+                          </span>
+                          <span className="mt-0.5 block font-semibold text-[#0F172A]">
+                            {aiState.analysis.department}
+                          </span>
+                        </div>
+                      </div>
+
+                      {aiState.analysis.priorityReason && (
+                        <p className="mt-2.5 text-xs text-slate-600">
+                          <span className="font-semibold text-[#0F172A]">Reason:</span>{' '}
+                          {aiState.analysis.priorityReason}
+                        </p>
+                      )}
+
+                      <p className="mt-2 text-[11px] text-slate-500">
+                        AI-generated suggestions only — campus administrators review and confirm
+                        final priority, category, and staff assignment.
+                      </p>
+                    </div>
+                  )}
+
+                  {aiState.status === 'fallback' && aiState.message && (
+                    <AlertBanner
+                      variant="info"
+                      title="AI suggestions unavailable"
+                      message={aiState.message}
+                    />
+                  )}
+
                   <div className="flex flex-wrap gap-3 pl-1">
                     <Link
                       to={`/student/complaints?id=${submittedIssue.id}`}
@@ -365,7 +499,7 @@ export function SubmitComplaintPage() {
                 disabled={isSubmitting}
               />
 
-              {/* Optional Photo Upload (preview only; Storage integration scheduled next phase) */}
+              {/* Optional Photo Upload */}
               <div className="space-y-2">
                 <label
                   htmlFor="complaint-photo"
@@ -373,6 +507,16 @@ export function SubmitComplaintPage() {
                 >
                   Photograph (Optional)
                 </label>
+
+                <input
+                  ref={fileInputRef}
+                  id="complaint-photo"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                  onChange={handlePhotoChange}
+                  disabled={isSubmitting}
+                  className="sr-only"
+                />
 
                 {!photoPreviewUrl ? (
                   <label
@@ -386,17 +530,8 @@ export function SubmitComplaintPage() {
                       Click to attach an issue photograph
                     </span>
                     <span className="mt-1 text-xs text-slate-500">
-                      JPG, PNG, or WEBP up to 5 MB (photo storage upload activates in the next phase)
+                      JPG, JPEG, PNG, or WEBP up to 5 MB · Stored securely in private storage
                     </span>
-                    <input
-                      ref={fileInputRef}
-                      id="complaint-photo"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handlePhotoChange}
-                      disabled={isSubmitting}
-                      className="sr-only"
-                    />
                   </label>
                 ) : (
                   <div className="flex flex-col gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 sm:flex-row sm:items-center sm:justify-between">
@@ -411,19 +546,28 @@ export function SubmitComplaintPage() {
                           {photoFile?.name}
                         </p>
                         <p className="text-xs text-slate-500">
-                          {photoFile ? `${(photoFile.size / 1024).toFixed(1)} KB` : ''} · Preview only (upload coming next phase)
+                          {photoFile ? `${(photoFile.size / 1024).toFixed(1)} KB` : ''} · Ready for secure upload
                         </p>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleRemovePhoto}
-                      disabled={isSubmitting}
-                      className="inline-flex items-center gap-1.5 self-start rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#DC2626] hover:bg-red-50 sm:self-center"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Remove
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                      <label
+                        htmlFor="complaint-photo"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#0D9488] hover:text-[#0D9488]"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                        Replace
+                      </label>
+                      <button
+                        type="button"
+                        onClick={handleRemovePhoto}
+                        disabled={isSubmitting}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#DC2626] hover:bg-red-50 disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        Remove
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -441,8 +585,8 @@ export function SubmitComplaintPage() {
                 >
                   Cancel
                 </Link>
-                <Button type="submit" loading={isSubmitting}>
-                  {isSubmitting ? 'Submitting...' : 'Submit Complaint'}
+                <Button type="submit" magnetic loading={isSubmitting}>
+                  {submitButtonLabel}
                 </Button>
               </div>
             </form>
@@ -453,19 +597,19 @@ export function SubmitComplaintPage() {
             <div className="rounded-2xl border border-[#BAE6FD]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F0FDFA] to-[#E0F2FE] p-6 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.04)]">
               <div className="flex items-center gap-2 text-sm font-bold text-[#0F172A]">
                 <Sparkles className="h-4 w-4 text-[#0D9488]" aria-hidden="true" />
-                AI Triage Assistance
+                Private Photo &amp; AI Triage
               </div>
               <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                Your complaint saves directly to CAMPORA&apos;s campus database.
-                Once Gemini AI integration is enabled, submissions will also
-                generate:
+                Attached photos are stored privately and viewable only by you,
+                campus administrators, and assigned maintenance staff. Submitted
+                complaints are also analyzed by Gemini AI to generate advisory:
               </p>
               <ul className="mt-3 space-y-2 text-xs font-medium text-[#0F172A]">
                 <li className="rounded-lg bg-white/85 px-3 py-2">
                   • Short issue summary for administrators
                 </li>
                 <li className="rounded-lg bg-white/85 px-3 py-2">
-                  • Suggested urgency level (High / Medium / Low)
+                  • Suggested urgency level (Low / Medium / High / Urgent)
                 </li>
                 <li className="rounded-lg bg-white/85 px-3 py-2">
                   • Recommended maintenance department
@@ -480,7 +624,7 @@ export function SubmitComplaintPage() {
               <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-600">
                 <li>1. Mention exact classroom, lab, or corridor landmarks.</li>
                 <li>2. Note if an electrical or water issue poses an immediate hazard.</li>
-                <li>3. Provide clear details about when the issue started.</li>
+                <li>3. Attach a clear photo showing the damaged area when possible.</li>
               </ul>
             </div>
           </aside>

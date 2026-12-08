@@ -14,7 +14,8 @@ import { LoadingSpinner } from '../common/LoadingSpinner'
 import { StatusBadge } from '../common/StatusBadge'
 
 const PRIORITY_WEIGHT = {
-  Critical: 4,
+  Critical: 5,
+  Urgent: 4,
   High: 3,
   Medium: 2,
   Low: 1,
@@ -22,13 +23,14 @@ const PRIORITY_WEIGHT = {
 
 const PRIORITY_COLORS = {
   Critical: 'text-rose-700 font-bold',
+  Urgent: 'text-rose-600 font-bold',
   High: 'text-[#DC2626] font-semibold',
   Medium: 'text-[#D97706] font-semibold',
   Low: 'text-[#16A34A] font-semibold',
 }
 
 const STATUS_OPTIONS = ['All', 'Assigned', 'In Progress', 'Resolved']
-const PRIORITY_OPTIONS = ['All', 'Critical', 'High', 'Medium', 'Low']
+const PRIORITY_OPTIONS = ['All', 'Urgent', 'Critical', 'High', 'Medium', 'Low']
 
 /**
  * Assigned complaints table for Maintenance Staff backed by live Supabase assignments.

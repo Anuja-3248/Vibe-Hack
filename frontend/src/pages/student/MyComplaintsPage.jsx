@@ -4,6 +4,8 @@ import {
   ClipboardList,
   Eye,
   FilePlus2,
+  LayoutGrid,
+  List,
   MapPin,
   RefreshCw,
   Sparkles,
@@ -13,6 +15,8 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AlertBanner } from '../../components/common/AlertBanner'
+import { ComplaintPhotoPreview } from '../../components/common/ComplaintPhotoPreview'
+import { ComplaintVisualCard } from '../../components/common/ComplaintVisualCard'
 import { LoadingSpinner } from '../../components/common/LoadingSpinner'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { useAuth } from '../../context/authContextObject'
@@ -23,13 +27,14 @@ import { supabase } from '../../supabaseClient'
 
 const PRIORITY_COLORS = {
   Critical: 'text-rose-700',
+  Urgent: 'text-rose-600',
   High: 'text-[#DC2626]',
   Medium: 'text-[#D97706]',
   Low: 'text-[#16A34A]',
 }
 
 const STATUS_OPTIONS = ['All', 'Submitted', 'Assigned', 'In Progress', 'Resolved']
-const PRIORITY_OPTIONS = ['All', 'Critical', 'High', 'Medium', 'Low']
+const PRIORITY_OPTIONS = ['All', 'Urgent', 'Critical', 'High', 'Medium', 'Low']
 
 /**
  * Student My Complaints list & detail modal connected to real Supabase records.
@@ -43,6 +48,7 @@ export function MyComplaintsPage() {
   const [statusFilter, setStatusFilter] = useState('All')
   const [categoryFilter, setCategoryFilter] = useState('All')
   const [priorityFilter, setPriorityFilter] = useState('All')
+  const [viewMode, setViewMode] = useState('table') // 'table' | 'cards'
 
   const [issuesState, setIssuesState] = useState({
     resolvedUserId: null,
@@ -297,18 +303,51 @@ export function MyComplaintsPage() {
                 Complaint History ({filteredComplaints.length})
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={handleRetry}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
-            >
-              <RefreshCw
-                className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-              Refresh
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="inline-flex rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5"
+                role="group"
+                aria-label="Complaint layout view"
+              >
+                <button
+                  type="button"
+                  onClick={() => setViewMode('table')}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    viewMode === 'table'
+                      ? 'bg-white text-[#0F172A] shadow-2xs'
+                      : 'text-slate-500 hover:text-[#0F172A]'
+                  }`}
+                >
+                  <List className="h-3.5 w-3.5" aria-hidden="true" />
+                  Table
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('cards')}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    viewMode === 'cards'
+                      ? 'bg-white text-[#0F172A] shadow-2xs'
+                      : 'text-slate-500 hover:text-[#0F172A]'
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                  Cards
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleRetry}
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                Refresh
+              </button>
+            </div>
           </div>
 
           {loadError ? (
@@ -350,6 +389,16 @@ export function MyComplaintsPage() {
               >
                 Show All Complaints
               </button>
+            </div>
+          ) : viewMode === 'cards' ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredComplaints.map((item) => (
+                <ComplaintVisualCard
+                  key={item.id}
+                  complaint={item}
+                  onSelect={openComplaint}
+                />
+              ))}
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -496,14 +545,56 @@ export function MyComplaintsPage() {
                 </p>
               </div>
 
+              {selectedComplaint.photoUrl && (
+                <div>
+                  <h3 className="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                    Uploaded Photograph
+                  </h3>
+                  <ComplaintPhotoPreview
+                    photoPath={selectedComplaint.photoUrl}
+                    alt={selectedComplaint.title}
+                  />
+                </div>
+              )}
+
               <div className="rounded-xl border border-[#BAE6FD]/80 bg-[#F0F9FF] p-3.5">
-                <p className="flex items-center gap-1.5 text-xs font-bold text-[#0F172A]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#0D9488]" aria-hidden="true" />
-                  Triage Summary
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-[#0F172A]">
+                    <Sparkles className="h-3.5 w-3.5 text-[#0D9488]" aria-hidden="true" />
+                    AI Analysis Suggestions
+                  </p>
+                  {selectedComplaint.aiPriority && (
+                    <StatusBadge label={selectedComplaint.aiPriority} />
+                  )}
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
                   {selectedComplaint.aiSummary ||
-                    'AI triage summary will appear once Gemini AI analysis is integrated in the next phase.'}
+                    'AI triage suggestions have not been generated for this complaint yet.'}
+                </p>
+                {(selectedComplaint.aiCategory || selectedComplaint.aiDepartment) && (
+                  <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600">
+                    {selectedComplaint.aiCategory && (
+                      <span>
+                        <strong className="text-[#0F172A]">Suggested Category:</strong>{' '}
+                        {selectedComplaint.aiCategory}
+                      </span>
+                    )}
+                    {selectedComplaint.aiDepartment && (
+                      <span>
+                        <strong className="text-[#0F172A]">Suggested Department:</strong>{' '}
+                        {selectedComplaint.aiDepartment}
+                      </span>
+                    )}
+                  </div>
+                )}
+                {selectedComplaint.aiReason && (
+                  <p className="mt-1.5 text-[11px] text-slate-600">
+                    <strong className="text-[#0F172A]">Priority Reason:</strong>{' '}
+                    {selectedComplaint.aiReason}
+                  </p>
+                )}
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  Advisory AI suggestion — final triage and assignment are confirmed by campus administrators.
                 </p>
               </div>
 

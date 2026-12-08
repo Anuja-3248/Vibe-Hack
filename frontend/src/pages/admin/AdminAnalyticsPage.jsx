@@ -1,5 +1,6 @@
 import { BarChart3, Building2, Gauge, Layers } from 'lucide-react'
 import { ComplaintDonutChart } from '../../components/student/ComplaintDonutChart'
+import { Tilt } from '../../components/ui/Tilt'
 import { useAdminSample } from '../../context/adminSampleContextObject'
 import {
   ADMIN_CATEGORIES,
@@ -43,6 +44,7 @@ export function AdminAnalyticsPage() {
 
   const priorityColors = {
     Critical: 'bg-rose-600',
+    Urgent: 'bg-rose-500',
     High: 'bg-[#DC2626]',
     Medium: 'bg-[#F59E0B]',
     Low: 'bg-[#10B981]',
@@ -75,11 +77,14 @@ export function AdminAnalyticsPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-5">
+        <Tilt rotationFactor={3.5} className="lg:col-span-5">
           <ComplaintDonutChart segments={statusSegments} />
-        </div>
+        </Tilt>
 
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.04)] lg:col-span-7">
+        <Tilt
+          rotationFactor={3.5}
+          className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.04)] transition-shadow hover:shadow-md lg:col-span-7"
+        >
           <div className="mb-5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-[#0F172A]">
@@ -121,11 +126,14 @@ export function AdminAnalyticsPage() {
               })
             )}
           </div>
-        </div>
+        </Tilt>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.04)] lg:col-span-6">
+        <Tilt
+          rotationFactor={3.5}
+          className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.04)] transition-shadow hover:shadow-md lg:col-span-6"
+        >
           <div className="mb-5 flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-[#0F172A]">
               <Gauge className="h-4 w-4 text-[#0D9488]" aria-hidden="true" />
@@ -158,9 +166,12 @@ export function AdminAnalyticsPage() {
               )
             })}
           </div>
-        </div>
+        </Tilt>
 
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.04)] lg:col-span-6">
+        <Tilt
+          rotationFactor={3.5}
+          className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.04)] transition-shadow hover:shadow-md lg:col-span-6"
+        >
           <div className="mb-5 flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-[#0F172A]">
               <Building2 className="h-4 w-4 text-[#0D9488]" aria-hidden="true" />
@@ -195,7 +206,7 @@ export function AdminAnalyticsPage() {
               ))
             )}
           </div>
-        </div>
+        </Tilt>
       </div>
     </div>
   )

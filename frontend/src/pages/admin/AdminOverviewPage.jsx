@@ -19,6 +19,7 @@ import Particles from '../../components/reactbits/Particles'
 import ScrollReveal from '../../components/reactbits/ScrollReveal'
 import SpotlightCard from '../../components/reactbits/SpotlightCard'
 import { usePrefersReducedMotion } from '../../components/reactbits/usePrefersReducedMotion'
+import { Tilt } from '../../components/ui/Tilt'
 import { useAdminSample } from '../../context/adminSampleContextObject'
 
 /**
@@ -38,7 +39,10 @@ export function AdminOverviewPage() {
   ).length
   const resolvedCount = complaints.filter((c) => c.status === 'Resolved').length
   const highPriorityCount = complaints.filter(
-    (c) => c.priority === 'High' || c.priority === 'Critical',
+    (c) =>
+      c.priority === 'High' ||
+      c.priority === 'Urgent' ||
+      c.priority === 'Critical',
   ).length
 
   const handledCount = totalCount - pendingCount
@@ -277,15 +281,16 @@ export function AdminOverviewPage() {
           })}
         </div>
 
-        {/* Full-Height Dark Navy Campus Health SpotlightCard */}
-        <SpotlightCard
-          theme="dark"
-          spotlightColor="#14B8A6"
-          intensity={0.22}
-          spotlightSize={260}
-          borderGlow={0.7}
-          className="rounded-2xl border border-slate-800 bg-gradient-to-br from-[#091322] via-[#0F223A] to-[#0B3945] p-6 text-white shadow-[0_10px_28px_-6px_rgba(9,19,34,0.34)] lg:col-span-4"
-        >
+        {/* Full-Height Dark Navy Campus Health Analytics Tilt + SpotlightCard */}
+        <Tilt rotationFactor={3.5} className="lg:col-span-4">
+          <SpotlightCard
+            theme="dark"
+            spotlightColor="#14B8A6"
+            intensity={0.22}
+            spotlightSize={260}
+            borderGlow={0.7}
+            className="h-full rounded-2xl border border-slate-800 bg-gradient-to-br from-[#091322] via-[#0F223A] to-[#0B3945] p-6 text-white shadow-[0_10px_28px_-6px_rgba(9,19,34,0.34)]"
+          >
           <div className="flex h-full flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-lg font-extrabold tracking-tight text-white">
@@ -361,7 +366,8 @@ export function AdminOverviewPage() {
               />
             </svg>
           </div>
-        </SpotlightCard>
+          </SpotlightCard>
+        </Tilt>
       </section>
 
       {/* Complaint Management Queue */}

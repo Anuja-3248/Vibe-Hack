@@ -4,6 +4,7 @@ import {
   fetchAllAdminIssues,
   fetchMaintenanceStaffProfiles,
   formatDbError,
+  requestComplaintAiAnalysis,
   updateIssueAsAdmin,
 } from '../services/complaintService'
 import { supabase } from '../supabaseClient'
@@ -115,7 +116,7 @@ export function AdminSampleProvider({ children }) {
   }, [adminId, loadAdminData])
 
   const updateComplaintStatus = useCallback(
-    async ({ issueId, status, priority, suggestedDepartment, note }) => {
+    async ({ issueId, status, category, priority, suggestedDepartment, note }) => {
       if (!adminId) {
         throw new Error('Administrator session is required.')
       }
@@ -124,6 +125,7 @@ export function AdminSampleProvider({ children }) {
         issueId,
         adminUserId: adminId,
         status,
+        category,
         priority,
         suggestedDepartment,
         note,
@@ -145,7 +147,7 @@ export function AdminSampleProvider({ children }) {
   )
 
   const assignStaffToComplaint = useCallback(
-    async ({ issueId, staffId, priority, department, assignmentNote }) => {
+    async ({ issueId, staffId, category, priority, department, assignmentNote }) => {
       if (!adminId) {
         throw new Error('Administrator session is required.')
       }
@@ -160,6 +162,7 @@ export function AdminSampleProvider({ children }) {
         staffId,
         staffName: staffMember.name,
         adminUserId: adminId,
+        category,
         priority,
         suggestedDepartment: department || staffMember.department,
         note: assignmentNote,
@@ -169,6 +172,22 @@ export function AdminSampleProvider({ children }) {
       setState(nextState)
     },
     [adminId, loadAdminData, staffList],
+  )
+
+  const analyzeComplaintWithAi = useCallback(
+    async ({ issueId, title, description }) => {
+      const result = await requestComplaintAiAnalysis({ issueId, title, description })
+      if (result.ok && adminId) {
+        try {
+          const nextState = await loadAdminData(adminId)
+          setState(nextState)
+        } catch {
+          // Keep current state if background refresh fails; caller receives fresh AI result
+        }
+      }
+      return result
+    },
+    [adminId, loadAdminData],
   )
 
   const loading = Boolean(adminId && state.resolvedAdminId !== adminId)
@@ -188,6 +207,7 @@ export function AdminSampleProvider({ children }) {
     refreshComplaints,
     updateComplaintStatus,
     assignStaffToComplaint,
+    analyzeComplaintWithAi,
     searchQuery,
     setSearchQuery,
     selectedComplaint,

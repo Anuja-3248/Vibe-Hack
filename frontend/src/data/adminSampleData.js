@@ -16,6 +16,12 @@ export const SAMPLE_ADMIN_PROFILE = {
 }
 
 export const ADMIN_DEPARTMENTS = [
+  'Electrical Department',
+  'Plumbing Department',
+  'Housekeeping Department',
+  'Infrastructure Department',
+  'IT Department',
+  'General Maintenance',
   'Electrical Maintenance',
   'Plumbing & Sanitation',
   'AV & IT Support',
@@ -23,16 +29,19 @@ export const ADMIN_DEPARTMENTS = [
   'Campus Network & Wi-Fi',
 ]
 
-export const ADMIN_PRIORITIES = ['Low', 'Medium', 'High', 'Critical']
+export const ADMIN_PRIORITIES = ['Low', 'Medium', 'High', 'Urgent', 'Critical']
 
 export const ADMIN_CATEGORIES = [
   'Electrical',
   'Plumbing',
-  'Equipment',
+  'Cleaning',
+  'Infrastructure',
   'Furniture',
+  'Wi-Fi / Technical',
+  'Equipment',
   'Sanitation',
   'Wi-Fi / Network',
-  'Infrastructure',
+  'Other',
 ]
 
 export const SAMPLE_MAINTENANCE_STAFF = [

@@ -5,32 +5,45 @@ import {
   CheckCircle2,
   Mail,
   MapPin,
+  RefreshCw,
   ShieldAlert,
   Sparkles,
   User,
   UserCheck,
+  Wand2,
   X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useAdminSample } from '../../context/adminSampleContextObject'
 import {
+  ADMIN_CATEGORIES,
   ADMIN_DEPARTMENTS,
   ADMIN_PRIORITIES,
 } from '../../data/adminSampleData'
 import { formatDbError, WORKFLOW_STATUSES } from '../../services/complaintService'
 import { AlertBanner } from '../common/AlertBanner'
 import { Button } from '../common/Button'
+import { ComplaintPhotoPreview } from '../common/ComplaintPhotoPreview'
 import { StatusBadge } from '../common/StatusBadge'
+import { ShineBorder } from '../ui/ShineBorder'
 
 /**
  * Inner Admin complaint details, staff assignment (with confirmation dialog), and updates.
  */
 function ComplaintDetailContent({ complaint, onClose }) {
-  const { complaints, staffList, assignStaffToComplaint, updateComplaintStatus } =
-    useAdminSample()
+  const {
+    complaints,
+    staffList,
+    assignStaffToComplaint,
+    updateComplaintStatus,
+    analyzeComplaintWithAi,
+  } = useAdminSample()
 
   const isAlreadyAssigned = Boolean(complaint.assignedStaffId)
 
+  const [confirmedCategory, setConfirmedCategory] = useState(
+    complaint.category || 'Other',
+  )
   const [confirmedPriority, setConfirmedPriority] = useState(complaint.priority)
   const [confirmedDepartment, setConfirmedDepartment] = useState(
     complaint.department && complaint.department !== 'Pending Review'
@@ -45,10 +58,71 @@ function ComplaintDetailContent({ complaint, onClose }) {
   const [status, setStatus] = useState(complaint.status)
   const [statusNote, setStatusNote] = useState('')
 
+  const [aiPreview, setAiPreview] = useState(null)
+  const [isAnalyzingAi, setIsAnalyzingAi] = useState(false)
+  const [aiError, setAiError] = useState('')
+
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
   const [formError, setFormError] = useState('')
   const [saveSuccess, setSaveSuccess] = useState('')
   const [isSaving, setIsSaving] = useState(false)
+
+  const effectiveAi = aiPreview
+    ? {
+        hasAnalysis: true,
+        summary: aiPreview.summary,
+        suggestedCategory: aiPreview.category,
+        recommendedPriority: aiPreview.priority,
+        suggestedDepartment: aiPreview.department,
+        explanation: aiPreview.priorityReason,
+      }
+    : complaint.aiRecommendation
+
+  const categoryOptions = ADMIN_CATEGORIES.includes(confirmedCategory)
+    ? ADMIN_CATEGORIES
+    : [confirmedCategory, ...ADMIN_CATEGORIES]
+
+  const departmentOptions =
+    confirmedDepartment && !ADMIN_DEPARTMENTS.includes(confirmedDepartment)
+      ? [confirmedDepartment, ...ADMIN_DEPARTMENTS]
+      : ADMIN_DEPARTMENTS
+
+  const handleRunAiAnalysis = async () => {
+    if (isAnalyzingAi) return
+    setAiError('')
+    setIsAnalyzingAi(true)
+
+    const result = await analyzeComplaintWithAi({
+      issueId: complaint.id,
+      title: complaint.title,
+      description: complaint.description,
+    })
+
+    if (result.ok) {
+      setAiPreview(result.analysis)
+    } else {
+      setAiError(
+        result.message || 'AI analysis is unavailable right now. Review manually.',
+      )
+    }
+    setIsAnalyzingAi(false)
+  }
+
+  const handleApplyAiSuggestions = () => {
+    if (!effectiveAi?.hasAnalysis) return
+    if (effectiveAi.suggestedCategory) {
+      setConfirmedCategory(effectiveAi.suggestedCategory)
+    }
+    if (effectiveAi.recommendedPriority) {
+      setConfirmedPriority(effectiveAi.recommendedPriority)
+    }
+    if (effectiveAi.suggestedDepartment) {
+      setConfirmedDepartment(effectiveAi.suggestedDepartment)
+    }
+    setSaveSuccess(
+      'AI suggestions loaded into the confirmation form below. Review and save or assign when ready.',
+    )
+  }
 
   const activeTaskCounts = complaints.reduce((acc, item) => {
     if (item.assignedStaffId && item.status !== 'Resolved') {
@@ -99,6 +173,7 @@ function ComplaintDetailContent({ complaint, onClose }) {
       await assignStaffToComplaint({
         issueId: complaint.id,
         staffId: selectedStaffId,
+        category: confirmedCategory,
         priority: confirmedPriority,
         department: confirmedDepartment || selectedStaffMember.department,
         assignmentNote,
@@ -128,6 +203,7 @@ function ComplaintDetailContent({ complaint, onClose }) {
       await updateComplaintStatus({
         issueId: complaint.id,
         status,
+        category: confirmedCategory,
         priority: confirmedPriority,
         suggestedDepartment: confirmedDepartment,
         note: statusNote,
@@ -242,62 +318,123 @@ function ComplaintDetailContent({ complaint, onClose }) {
         {/* Uploaded Photograph (when available) */}
         {complaint.photoUrl && (
           <div>
-            <h3 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+            <h3 className="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">
               Uploaded Photograph
             </h3>
-            <div className="mt-2 overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
-              <img
-                src={complaint.photoUrl}
-                alt={complaint.title}
-                className="h-48 w-full object-cover"
-              />
-            </div>
+            <ComplaintPhotoPreview
+              photoPath={complaint.photoUrl}
+              alt={complaint.title}
+            />
           </div>
         )}
 
         {/* AI Recommendation Context */}
-        <section className="rounded-2xl border border-[#BAE6FD] bg-gradient-to-br from-[#EFF6FF] via-[#F0FDFA] to-[#E0F2FE] p-5">
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#0D9488] shadow-xs">
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <div>
-              <h3 className="text-sm font-bold text-[#0F172A]">
-                Triage &amp; AI Context
-              </h3>
-              <p className="text-[11px] font-medium text-slate-500">
-                Advisory context — requires administrator confirmation below
-              </p>
+        <section className="relative overflow-hidden rounded-2xl border border-[#BAE6FD] bg-gradient-to-br from-[#EFF6FF] via-[#F0FDFA] to-[#E0F2FE] p-5">
+          <ShineBorder
+            borderWidth={1.5}
+            duration={16}
+            shineColor={['#0D9488', '#38BDF8', '#14B8A6']}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#0D9488] shadow-xs">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div>
+                <h3 className="text-sm font-bold text-[#0F172A]">
+                  AI Recommendation Context
+                </h3>
+                <p className="text-[11px] font-medium text-slate-500">
+                  Advisory Gemini suggestions — never auto-assigns staff or changes status
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleRunAiAnalysis}
+                disabled={isAnalyzingAi}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#BAE6FD] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#0D9488] hover:text-[#0D9488] disabled:opacity-60"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${isAnalyzingAi ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                {isAnalyzingAi
+                  ? 'Analyzing...'
+                  : effectiveAi.hasAnalysis
+                    ? 'Refresh AI'
+                    : 'Run AI Analysis'}
+              </button>
+
+              {effectiveAi.hasAnalysis && (
+                <button
+                  type="button"
+                  onClick={handleApplyAiSuggestions}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D9488] px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0F766E]"
+                >
+                  <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Load Suggestions
+                </button>
+              )}
             </div>
           </div>
+
+          {aiError && (
+            <div className="mt-3">
+              <AlertBanner variant="info" message={aiError} />
+            </div>
+          )}
 
           <div className="mt-4 space-y-3">
             <div className="rounded-xl border border-white/80 bg-white/90 p-3.5">
               <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-                Summary
+                AI Summary
               </p>
               <p className="mt-1 text-xs leading-relaxed font-medium text-[#0F172A]">
-                {complaint.aiRecommendation.summary}
+                {effectiveAi.summary}
               </p>
+              {effectiveAi.hasAnalysis && effectiveAi.explanation && (
+                <p className="mt-2 text-xs text-slate-600">
+                  <span className="font-semibold text-[#0F172A]">Priority Rationale:</span>{' '}
+                  {effectiveAi.explanation}
+                </p>
+              )}
             </div>
 
             <div className="grid gap-2.5 sm:grid-cols-3">
               <div className="rounded-xl border border-white/80 bg-white/90 p-3">
-                <p className="text-[11px] text-slate-500">Reported Category</p>
+                <p className="text-[11px] text-slate-500">AI Suggested Category</p>
                 <p className="mt-0.5 text-xs font-bold text-[#0F172A]">
-                  {complaint.aiRecommendation.suggestedCategory}
+                  {effectiveAi.suggestedCategory || 'Pending AI'}
+                </p>
+                <p className="mt-1 text-[10px] text-slate-500">
+                  Current: {complaint.category}
                 </p>
               </div>
               <div className="rounded-xl border border-white/80 bg-white/90 p-3">
-                <p className="text-[11px] text-slate-500">Current Priority</p>
+                <p className="text-[11px] text-slate-500">AI Suggested Priority</p>
                 <div className="mt-1">
-                  <StatusBadge label={complaint.priority} />
+                  {effectiveAi.recommendedPriority ? (
+                    <StatusBadge label={effectiveAi.recommendedPriority} />
+                  ) : (
+                    <span className="text-xs font-semibold text-slate-500">
+                      Pending AI
+                    </span>
+                  )}
                 </div>
+                <p className="mt-1 text-[10px] text-slate-500">
+                  Current: {complaint.priority}
+                </p>
               </div>
               <div className="rounded-xl border border-white/80 bg-white/90 p-3">
-                <p className="text-[11px] text-slate-500">Department</p>
+                <p className="text-[11px] text-slate-500">AI Suggested Department</p>
                 <p className="mt-0.5 text-xs font-bold text-[#0F172A]">
-                  {complaint.department}
+                  {effectiveAi.suggestedDepartment || 'Pending AI'}
+                </p>
+                <p className="mt-1 text-[10px] text-slate-500">
+                  Confirmed: {complaint.department}
                 </p>
               </div>
             </div>
@@ -308,7 +445,7 @@ function ComplaintDetailContent({ complaint, onClose }) {
                 aria-hidden="true"
               />
               <span>
-                CAMPORA requires explicit administrator confirmation before assigning maintenance staff.
+                AI suggestions are advisory only. Administrators confirm final category, priority, department, and staff assignment below.
               </span>
             </div>
           </div>
@@ -327,7 +464,29 @@ function ComplaintDetailContent({ complaint, onClose }) {
             <form onSubmit={handleRequestAssignment} className="space-y-4">
               {formError && <AlertBanner variant="error" message={formError} />}
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label
+                    htmlFor="admin-confirm-category"
+                    className="mb-1 block text-xs font-semibold text-[#0F172A]"
+                  >
+                    Confirm Category
+                  </label>
+                  <select
+                    id="admin-confirm-category"
+                    value={confirmedCategory}
+                    onChange={(e) => setConfirmedCategory(e.target.value)}
+                    disabled={isSaving}
+                    className="w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-sm text-[#0F172A] focus:border-[#0D9488] focus:bg-white focus:outline-none"
+                  >
+                    {categoryOptions.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 <div>
                   <label
                     htmlFor="admin-confirm-priority"
@@ -368,7 +527,7 @@ function ComplaintDetailContent({ complaint, onClose }) {
                     className="w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-sm text-[#0F172A] focus:border-[#0D9488] focus:bg-white focus:outline-none"
                   >
                     <option value="">All / Auto from staff</option>
-                    {ADMIN_DEPARTMENTS.map((dept) => (
+                    {departmentOptions.map((dept) => (
                       <option key={dept} value={dept}>
                         {dept}
                       </option>
@@ -479,6 +638,7 @@ function ComplaintDetailContent({ complaint, onClose }) {
               <div className="flex justify-end gap-2 pt-1">
                 <Button
                   type="submit"
+                  magnetic
                   loading={isSaving}
                   disabled={staffList.length === 0}
                 >
@@ -552,6 +712,28 @@ function ComplaintDetailContent({ complaint, onClose }) {
 
                   <div>
                     <label
+                      htmlFor="admin-confirm-category-assigned"
+                      className="mb-1 block text-xs font-semibold text-[#0F172A]"
+                    >
+                      Category
+                    </label>
+                    <select
+                      id="admin-confirm-category-assigned"
+                      value={confirmedCategory}
+                      onChange={(e) => setConfirmedCategory(e.target.value)}
+                      disabled={isSaving}
+                      className="w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-sm text-[#0F172A] focus:border-[#0D9488] focus:bg-white focus:outline-none"
+                    >
+                      {categoryOptions.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
                       htmlFor="admin-confirm-priority"
                       className="mb-1 block text-xs font-semibold text-[#0F172A]"
                     >
@@ -567,6 +749,29 @@ function ComplaintDetailContent({ complaint, onClose }) {
                       {ADMIN_PRIORITIES.map((p) => (
                         <option key={p} value={p}>
                           {p}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="admin-confirm-department-assigned"
+                      className="mb-1 block text-xs font-semibold text-[#0F172A]"
+                    >
+                      Department
+                    </label>
+                    <select
+                      id="admin-confirm-department-assigned"
+                      value={confirmedDepartment}
+                      onChange={(e) => setConfirmedDepartment(e.target.value)}
+                      disabled={isSaving}
+                      className="w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-sm text-[#0F172A] focus:border-[#0D9488] focus:bg-white focus:outline-none"
+                    >
+                      <option value="">Pending Review</option>
+                      {departmentOptions.map((dept) => (
+                        <option key={dept} value={dept}>
+                          {dept}
                         </option>
                       ))}
                     </select>
@@ -592,7 +797,7 @@ function ComplaintDetailContent({ complaint, onClose }) {
                 </div>
 
                 <div className="flex justify-end">
-                  <Button type="submit" loading={isSaving}>
+                  <Button type="submit" magnetic loading={isSaving}>
                     <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                     {isSaving ? 'Saving...' : 'Save Status Update'}
                   </Button>
@@ -726,7 +931,7 @@ export function AdminComplaintDetailDrawer() {
       />
       <div className="relative z-10 h-full w-full max-w-2xl shadow-2xl">
         <ComplaintDetailContent
-          key={`${selectedComplaint.id}-${selectedComplaint.assignedStaffId || ''}-${selectedComplaint.updatedAt || ''}`}
+          key={selectedComplaint.id}
           complaint={selectedComplaint}
           onClose={closeComplaintDetail}
         />

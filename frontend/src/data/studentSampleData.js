@@ -166,11 +166,13 @@ export const SAMPLE_NOTIFICATIONS = [
 export const COMPLAINT_CATEGORIES = [
   'Electrical',
   'Plumbing',
-  'Equipment',
+  'Cleaning',
+  'Infrastructure',
   'Furniture',
+  'Wi-Fi / Technical',
+  'Equipment',
   'Sanitation',
   'Wi-Fi / Network',
-  'Infrastructure',
   'Other',
 ]
 

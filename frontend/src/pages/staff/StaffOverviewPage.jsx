@@ -47,7 +47,10 @@ export function StaffOverviewPage() {
   const inProgressCount = tasks.filter((t) => t.status === 'In Progress').length
   const completedTasks = tasks.filter((t) => t.status === 'Resolved')
   const highPriorityCount = activeTasks.filter(
-    (t) => t.priority === 'High' || t.priority === 'Critical',
+    (t) =>
+      t.priority === 'High' ||
+      t.priority === 'Urgent' ||
+      t.priority === 'Critical',
   ).length
 
   const [selectedQuickTaskId, setSelectedQuickTaskId] = useState('')

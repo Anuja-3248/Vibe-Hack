@@ -1,6 +1,7 @@
 import { ArrowRight, Building2, Gauge, Sparkles, Tag, X } from 'lucide-react'
 import { useState } from 'react'
 import SpotlightCard from '../reactbits/SpotlightCard'
+import { ShineBorder } from '../ui/ShineBorder'
 
 const AI_STEPS = [
   {
@@ -36,6 +37,11 @@ export function SmartAiCard() {
         borderGlow={0.45}
         className="h-full rounded-2xl border border-[#BAE6FD] bg-gradient-to-br from-[#F0F9FF] via-[#ECFEFF] to-[#D8F3FF] p-6 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.04)]"
       >
+        <ShineBorder
+          borderWidth={1.5}
+          duration={16}
+          shineColor={['#0D9488', '#38BDF8', '#14B8A6']}
+        />
         <div className="relative z-10 flex h-full flex-col justify-between gap-6 sm:flex-row sm:items-end">
           <div className="max-w-xs space-y-3 self-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white px-3 py-1 text-xs font-bold text-[#0F172A] shadow-2xs">
@@ -95,7 +101,7 @@ export function SmartAiCard() {
                     How CAMPORA AI Analysis Works
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Server-side Gemini integration (coming in backend phase)
+                    Server-side Gemini AI triage via Supabase Edge Functions
                   </p>
                 </div>
               </div>

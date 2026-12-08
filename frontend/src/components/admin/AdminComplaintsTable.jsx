@@ -4,6 +4,8 @@ import {
   ChevronRight,
   ClipboardList,
   Eye,
+  LayoutGrid,
+  List,
   RefreshCw,
   Search,
 } from 'lucide-react'
@@ -14,11 +16,13 @@ import {
   ADMIN_PRIORITIES,
 } from '../../data/adminSampleData'
 import { AlertBanner } from '../common/AlertBanner'
+import { ComplaintVisualCard } from '../common/ComplaintVisualCard'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { StatusBadge } from '../common/StatusBadge'
 
 const PRIORITY_WEIGHT = {
-  Critical: 4,
+  Critical: 5,
+  Urgent: 4,
   High: 3,
   Medium: 2,
   Low: 1,
@@ -26,6 +30,7 @@ const PRIORITY_WEIGHT = {
 
 const PRIORITY_COLORS = {
   Critical: 'text-rose-700 font-bold',
+  Urgent: 'text-rose-600 font-bold',
   High: 'text-[#DC2626] font-semibold',
   Medium: 'text-[#D97706] font-semibold',
   Low: 'text-[#16A34A] font-semibold',
@@ -57,6 +62,7 @@ export function AdminComplaintsTable({
   const [sortField, setSortField] = useState('createdAt')
   const [sortDirection, setSortDirection] = useState('desc')
   const [currentPage, setCurrentPage] = useState(1)
+  const [viewMode, setViewMode] = useState('table') // 'table' | 'cards'
 
   const effectiveStatusFilter = fixedStatus || statusFilter
 
@@ -157,7 +163,37 @@ export function AdminComplaintsTable({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-start lg:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+          <div
+            className="inline-flex rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5"
+            role="group"
+            aria-label="Admin queue layout"
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                viewMode === 'table'
+                  ? 'bg-white text-[#0F172A] shadow-2xs'
+                  : 'text-slate-500 hover:text-[#0F172A]'
+              }`}
+            >
+              <List className="h-3.5 w-3.5" aria-hidden="true" />
+              Table
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('cards')}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                viewMode === 'cards'
+                  ? 'bg-white text-[#0F172A] shadow-2xs'
+                  : 'text-slate-500 hover:text-[#0F172A]'
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+              Cards
+            </button>
+          </div>
           <button
             type="button"
             onClick={refreshComplaints}
@@ -277,6 +313,17 @@ export function AdminComplaintsTable({
           <p className="mt-1 text-xs text-slate-500">
             Adjust search criteria or reset filters to view campus issues.
           </p>
+        </div>
+      ) : viewMode === 'cards' ? (
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {paginatedRows.map((item) => (
+            <ComplaintVisualCard
+              key={item.id}
+              complaint={item}
+              studentName={item.student.name}
+              onSelect={openComplaintDetail}
+            />
+          ))}
         </div>
       ) : (
         <div className="mt-5 overflow-x-auto">
