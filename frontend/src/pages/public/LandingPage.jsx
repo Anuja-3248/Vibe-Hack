@@ -292,7 +292,7 @@ export function LandingPage() {
             {/* Open Left Typography Column over Left Navy Fade */}
             <motion.div
               style={{ y: heroTextY, opacity: heroTextOpacity }}
-              className="space-y-6 lg:col-span-6"
+              className="space-y-6 lg:col-span-7"
             >
               <div className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-[#1E293B]/80 px-4 py-1.5 text-xs font-semibold tracking-wide text-slate-200">
                 <span
@@ -302,7 +302,7 @@ export function LandingPage() {
                 CAMPORA · Smart Campus Issue Intelligence
               </div>
 
-              <h1 className="font-display text-5xl font-extrabold tracking-tight text-white sm:text-6xl lg:text-[68px] lg:leading-[1.03]">
+              <h1 className="font-display text-[52px] leading-[1.03] font-extrabold tracking-tight text-white sm:text-6xl lg:text-[78px] lg:leading-[1.01] xl:text-[84px]">
                 <BlurText
                   text="Fix Campus"
                   animateBy="words"
@@ -365,7 +365,7 @@ export function LandingPage() {
             </motion.div>
 
             {/* Right Open Campus Scene — completely unobstructed */}
-            <div className="hidden lg:col-span-6 lg:block lg:min-h-[380px]" aria-hidden="true" />
+            <div className="hidden lg:col-span-5 lg:block lg:min-h-[380px]" aria-hidden="true" />
           </div>
         </PageContainer>
 
