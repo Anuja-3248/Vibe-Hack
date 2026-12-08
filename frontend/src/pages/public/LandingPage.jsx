@@ -249,7 +249,7 @@ export function LandingPage() {
       {/* Full-bleed Campus Background Hero with Left Navy Fade & Curved Bottom Transition */}
       <section
         ref={heroRef}
-        className="relative -mt-16 overflow-hidden bg-[#07111F] pt-28 pb-24 text-white sm:pt-32 sm:pb-28 lg:pt-36 lg:pb-32"
+        className="relative -mt-[72px] overflow-hidden bg-[#07111F] pt-32 pb-24 text-white sm:pt-36 sm:pb-28 lg:pt-40 lg:pb-32"
       >
         {/* Full-bleed edge-to-edge university campus photograph */}
         <motion.img

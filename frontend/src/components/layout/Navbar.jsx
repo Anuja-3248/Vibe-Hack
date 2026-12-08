@@ -1,5 +1,5 @@
 import { ArrowRight, LayoutDashboard, LogOut, Menu, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { getDashboardPathForRole, useAuth } from '../../context/authContextObject'
 import { BrandLogo } from '../common/BrandLogo'
@@ -10,9 +10,19 @@ import { PageContainer } from '../common/PageContainer'
  */
 export function Navbar({ overHero = false }) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(() =>
+    typeof window !== 'undefined' ? window.scrollY > 24 : false,
+  )
   const location = useLocation()
   const navigate = useNavigate()
   const { user, role, signOut } = useAuth()
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const handleScroll = () => setScrolled(window.scrollY > 24)
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
 
   const dashboardPath = role ? getDashboardPathForRole(role) : null
 
@@ -33,28 +43,28 @@ export function Navbar({ overHero = false }) {
   }
 
   const navLinkClass = (isActive) =>
-    `rounded-md px-3 py-1.5 text-sm font-medium transition-colors duration-150 ${
+    `rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-150 ${
       isActive
-        ? 'bg-[#1E293B] text-white'
-        : 'text-[#94A3B8] hover:bg-[#1E293B]/70 hover:text-white'
+        ? 'bg-[#0D9488]/25 text-white ring-1 ring-[#2DD4BF]/50 shadow-2xs'
+        : 'text-slate-200/90 hover:bg-white/10 hover:text-white'
     }`
 
+  const headerSurface = overHero
+    ? scrolled || mobileOpen
+      ? 'border-b border-white/10 bg-[#081220]/90 backdrop-blur-md shadow-sm'
+      : 'border-b border-transparent bg-gradient-to-b from-[#07111F]/80 via-[#07111F]/35 to-transparent'
+    : 'border-b border-[#1E293B] bg-[#0F172A]'
+
   return (
-    <header
-      className={`sticky top-0 z-40 transition-colors ${
-        overHero
-          ? 'border-b border-white/10 bg-[#081220]/70 backdrop-blur-md'
-          : 'border-b border-[#1E293B] bg-[#0F172A]'
-      }`}
-    >
+    <header className={`sticky top-0 z-40 transition-all duration-200 ${headerSurface}`}>
       <PageContainer>
-        <div className="flex h-16 items-center justify-between gap-6">
+        <div className="flex h-[72px] items-center justify-between gap-6">
           <BrandLogo to="/" variant="dark" />
 
           {/* Desktop Navigation */}
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-2 md:flex"
+            className="hidden items-center gap-1 rounded-full border border-white/12 bg-[#0F172A]/45 p-1 backdrop-blur-md md:flex"
           >
             <Link to="/" className={navLinkClass(location.pathname === '/' && !location.hash)}>
               Home
@@ -81,7 +91,7 @@ export function Navbar({ overHero = false }) {
               <>
                 <Link
                   to={dashboardPath}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D9488] px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-[#0F766E] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F172A]"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#0D9488] px-5 py-2 text-sm font-semibold text-white shadow-md shadow-[#0D9488]/25 transition-all duration-150 hover:bg-[#0F766E] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F172A]"
                 >
                   <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
                   Dashboard
@@ -89,7 +99,7 @@ export function Navbar({ overHero = false }) {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#1E293B] px-4 py-2 text-sm font-medium text-slate-200 transition-colors duration-150 hover:border-slate-500 hover:bg-slate-800 hover:text-white"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-5 py-2 text-sm font-medium text-white backdrop-blur-md transition-all duration-150 hover:border-white/40 hover:bg-white/18"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   Logout
@@ -99,17 +109,17 @@ export function Navbar({ overHero = false }) {
               <>
                 <Link
                   to="/login"
-                  className={`rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-150 ${
+                  className={`rounded-full border px-5 py-2 text-sm font-medium backdrop-blur-md transition-all duration-150 ${
                     location.pathname === '/login'
-                      ? 'border-slate-500 bg-[#1E293B] text-white'
-                      : 'border-slate-700 bg-[#1E293B] text-slate-200 hover:border-slate-500 hover:bg-slate-800 hover:text-white'
+                      ? 'border-white/45 bg-white/18 text-white'
+                      : 'border-white/20 bg-white/10 text-white hover:border-white/40 hover:bg-white/18'
                   }`}
                 >
                   Login
                 </Link>
                 <Link
                   to="/register"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D9488] px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-[#0F766E] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F172A]"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#0D9488] px-5 py-2 text-sm font-semibold text-white shadow-md shadow-[#0D9488]/25 transition-all duration-150 hover:bg-[#0F766E] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F172A]"
                 >
                   Get Started
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
