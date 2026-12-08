@@ -119,12 +119,13 @@ npm install
 npm run dev
 ```
 
-Build and lint verification:
+Test, lint, and production build verification:
 
 ```bash
 cd frontend
-npm run build
+npm test
 npm run lint
+npm run build
 ```
 
 ### 3. Deploy the Gemini Edge Function (Supabase CLI)
