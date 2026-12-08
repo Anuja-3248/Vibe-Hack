@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  Building2,
   CheckCircle2,
   ClipboardCheck,
   FilePlus2,
@@ -223,11 +222,6 @@ export function LandingPage() {
     [0, 1],
     prefersReducedMotion ? [0, 0] : [0, 32],
   )
-  const floatingCardY = useTransform(
-    heroScrollProgress,
-    [0, 1],
-    prefersReducedMotion ? [0, 0] : [0, -32],
-  )
 
   useEffect(() => {
     if (location.hash) {
@@ -370,36 +364,8 @@ export function LandingPage() {
               </div>
             </motion.div>
 
-            {/* Right Open Campus Scene + Subtle Glass Status Pill & Telemetry Card */}
-            <div className="flex flex-col justify-between gap-8 lg:col-span-6 lg:min-h-[380px] lg:items-end">
-              {/* Top-right floating status chip */}
-              <div className="hidden items-center gap-2 rounded-full border border-white/20 bg-[#0F172A]/75 px-4 py-2 text-xs font-semibold text-slate-100 shadow-lg backdrop-blur-md sm:inline-flex">
-                <Building2 className="h-3.5 w-3.5 text-[#14B8A6]" aria-hidden="true" />
-                Centralized Campus Hub
-              </div>
-
-              {/* Bottom-right translucent live AI triage card leaving upper campus building visible */}
-              <motion.div
-                style={{ y: floatingCardY }}
-                className="relative z-20 w-full rounded-2xl border border-white/20 bg-[#0F172A]/80 p-4 shadow-xl backdrop-blur-md sm:max-w-xs"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-[#2DD4BF] uppercase">
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    Live AI Triage
-                  </span>
-                  <span className="rounded-full bg-[#0D9488]/25 px-2.5 py-0.5 text-[10px] font-bold text-[#2DD4BF]">
-                    Active
-                  </span>
-                </div>
-                <p className="mt-1.5 text-sm font-bold text-white">
-                  Block C AC &amp; Electrical Synced
-                </p>
-                <p className="mt-0.5 text-xs text-slate-200">
-                  Auto-routed to Electrical Team · Priority High
-                </p>
-              </motion.div>
-            </div>
+            {/* Right Open Campus Scene — completely unobstructed */}
+            <div className="hidden lg:col-span-6 lg:block lg:min-h-[380px]" aria-hidden="true" />
           </div>
         </PageContainer>
 
